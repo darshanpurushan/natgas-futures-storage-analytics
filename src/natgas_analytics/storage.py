@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import requests
+import numpy as np
 import pandas as pd
 
 EIA_URL = "https://api.eia.gov/v2/natural-gas/stor/wkly/data/"
@@ -34,7 +35,11 @@ def download_eia_storage(api_key, start="2010-01-01", end=None):
     df = pd.DataFrame(rows)
     df["date"] = pd.to_datetime(df["period"])
     df["storage_bcf"] = pd.to_numeric(df["value"], errors="coerce")
-    return df[["date", "storage_bcf"]].dropna().sort_values("date")
+    df = df.loc[np.isfinite(df["storage_bcf"]), ["date", "storage_bcf"]]
+    df = df.dropna().sort_values("date")
+    if df.empty:
+        raise RuntimeError("EIA returned no usable storage observations.")
+    return df
 
 
 def make_demo_storage(start="2018-01-01", end="2025-12-31", seed=7):
