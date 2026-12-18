@@ -22,6 +22,7 @@ def download_noaa_daily(token, station, start, end):
     while cursor <= last:
         window_end = min(cursor + pd.Timedelta(days=364), last)
         offset = 1
+        count = None
         while True:
             if calls:
                 time.sleep(.21)  # documented token limit: five requests/second
@@ -36,7 +37,9 @@ def download_noaa_daily(token, station, start, end):
             r.raise_for_status()
             payload = r.json()
             page = payload.get("results", [])
-            count = int(payload.get("metadata", {}).get("resultset", {}).get("count", len(page)))
+            # Later pages may omit metadata. Keep the total for this window.
+            if count is None:
+                count = int(payload.get("metadata", {}).get("resultset", {}).get("count", len(page)))
             if not page:
                 if offset <= count:
                     raise RuntimeError("NOAA pagination ended before the advertised record count")
