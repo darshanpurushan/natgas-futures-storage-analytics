@@ -53,4 +53,9 @@ def download_front_month_yahoo(start="2018-01-01", end="2026-01-01"):
     if getattr(close, "ndim", 1) > 1:
         close = close.iloc[:, 0]
 
-    return pd.DataFrame({"date": close.index, "price": close.values}).dropna()
+    close = pd.to_numeric(close, errors="coerce")
+    prices = pd.DataFrame({"date": close.index, "price": close.values})
+    prices = prices.loc[prices["date"].notna() & np.isfinite(prices["price"])]
+    if prices.empty:
+        raise RuntimeError("Yahoo Finance returned no usable quotes for NG=F.")
+    return prices
