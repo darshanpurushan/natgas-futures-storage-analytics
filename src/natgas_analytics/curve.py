@@ -38,14 +38,16 @@ def add_curve_metrics(curve):
     out["front_price"] = front
     out["second_price"] = second
     out["calendar_spread"] = second - front
-    out["calendar_spread_pct"] = (second - front) / front
+    # A zero quote still defines the dollar spread, but cannot base a ratio.
+    denominator = front.mask(front == 0)
+    out["calendar_spread_pct"] = out["calendar_spread"] / denominator
     out["curve_state"] = np.where(
         out["calendar_spread"] > 0,
         "contango",
         np.where(out["calendar_spread"] < 0, "backwardation", "flat"),
     )
     out["curve_state"] = out["curve_state"].where(front.notna() & second.notna())
-    out["annualized_roll_yield_proxy"] = (second / front) ** (12 / month_gap) - 1
+    out["annualized_roll_yield_proxy"] = (second / denominator) ** (12 / month_gap) - 1
     return out
 
 
