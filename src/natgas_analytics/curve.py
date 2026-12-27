@@ -52,6 +52,6 @@ def add_curve_metrics(curve):
 def term_structure_snapshot(curve, date=None):
     matrix = curve_matrix(curve)
     date = matrix.index.max() if date is None else pd.Timestamp(date)
-    row = matrix.loc[date].rename("price").reset_index()
+    row = matrix.loc[date].dropna().rename("price").reset_index()
     row.columns = ["contract", "price"]
     return row
