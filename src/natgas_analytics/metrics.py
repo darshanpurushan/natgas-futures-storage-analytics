@@ -38,12 +38,11 @@ def performance_metrics(returns, periods_per_year=52):
     years = len(r) / periods_per_year
     total = wealth.iloc[-1] - 1
     annualized = wealth.iloc[-1] ** (1 / max(years, 1 / periods_per_year)) - 1
-    vol = r.std(ddof=1) * np.sqrt(periods_per_year)
-    sharpe = (
-        r.mean() / r.std(ddof=1) * np.sqrt(periods_per_year)
-        if r.std(ddof=1)
-        else np.nan
-    )
+    # A single nullable observation yields pd.NA, which has no truth value.
+    std = r.std(ddof=1) if len(r) > 1 else np.nan
+    scale = np.sqrt(periods_per_year)
+    vol = std * scale
+    sharpe = r.mean() / std * scale if std > 0 else np.nan
 
     return {
         "total_return": float(total),
